@@ -116,7 +116,7 @@ def _multi_query_search_raw(
     for i, query_text in enumerate(lyric_queries):
         q_vec = _build_query_vector(query_text, lyric_negatives, embedder)
         
-        print(f"[SEMANTIC DEBUG] q_vec.shape={q_vec.shape}  index.d={index.d}")
+        #print(f"[SEMANTIC DEBUG] q_vec.shape={q_vec.shape}  index.d={index.d}")
         scores, indices = index.search(q_vec[np.newaxis, :], top_k)
 
         for score, idx in zip(scores[0], indices[0]):

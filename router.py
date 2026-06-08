@@ -20,6 +20,9 @@ import os
 import json
 import requests
 from dotenv import load_dotenv  # Cargar variables de entorno desde .env
+from langchain_groq import ChatGroq
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import JsonOutputParser
 
 load_dotenv()  # Carga GROQ_API_KEY y GROQ_MODEL del archivo .env
 
