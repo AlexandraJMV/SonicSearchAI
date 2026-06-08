@@ -7,19 +7,19 @@ Orquesta el flujo Plan-and-Execute:
   3. Fusión RRF + pesos dinámicos
   4. Lookup en datos_alineados.csv
 
-Formato real del router (listas, no strings):
-  {
-    "clap_positive":  ["texto 1", "texto 2"],
-    "clap_negative":  [],
-    "lyric_positive": ["texto 1", "texto 2"],
-    "lyric_negative": []
-  }
+Loop de reflexión con Juez:
+  - Búsqueda inicial con los vectores del router.
+  - El juez evalúa el top-1 de los resultados fusionados.
+  - Si aprueba → fin del loop.
+  - Si rechaza → emite tool call a `exclude_song` que registra la exclusión
+    en el ExclusionPool. app.py relanza _execute_search excluyendo esa canción.
+  - Máximo MAX_JUDGE_ITERS iteraciones.
 
-Pesos dinámicos inferidos desde la presencia de queries en cada rama:
+Pesos dinámicos:
   - Solo lírica presente  → lyric 0.9 / audio 0.1
   - Solo audio presente   → lyric 0.1 / audio 0.9
-  - Ambas presentes       → lyric 0.6 / audio 0.4  (lírica priorizada por defecto)
-  - Ninguna               → fallback query cruda, pesos 0.7 / 0.3
+  - Ambas presentes       → lyric 0.6 / audio 0.4
+  - Ninguna               → fallback 0.7 / 0.3
 """
 import json
 import os
@@ -44,33 +44,33 @@ def _import_clap_search():
     return search_audio
 
 def _import_judge():
-    from judge import evaluate_song
-    return evaluate_song
+    from judge import evaluate_song, ExclusionPool
+    return evaluate_song, ExclusionPool
 
 # ──────────────────────────────────────────────────────────────────────────────
 # CONFIGURACIÓN
 # ──────────────────────────────────────────────────────────────────────────────
 
-OUTPUT_DIR       = "./output"
-TOP_K            = 10
-FINAL_TOP_K      = 5
-RRF_K            = 60
-MAX_JUDGE_ITERS  = 3    # máximo de iteraciones del loop de reflexión
+OUTPUT_DIR      = "./output"
+TOP_K           = 10
+FINAL_TOP_K     = 5
+RRF_K           = 60
+MAX_JUDGE_ITERS = 3
 
 app = Flask(__name__)
 
 # ──────────────────────────────────────────────────────────────────────────────
-# SEARCH ENGINE — carga índices y metadata una sola vez
+# SEARCH ENGINE
 # ──────────────────────────────────────────────────────────────────────────────
 
 class SearchEngine:
     def __init__(self):
-        self.df_meta         = None
-        self.song_id_map     = None   # posición FAISS (str) → song_id (int)
-        self.idx_lyrics      = None
-        self.idx_audio       = None
-        self.ready           = False
-        self.error           = None
+        self.df_meta     = None
+        self.song_id_map = None
+        self.idx_lyrics  = None
+        self.idx_audio   = None
+        self.ready       = False
+        self.error       = None
 
     def load_indices(self):
         try:
@@ -81,7 +81,7 @@ class SearchEngine:
 
             print("[ENGINE] Cargando mapa de song_ids...")
             with open(os.path.join(OUTPUT_DIR, "song_id_map.json"), "r") as f:
-                self.song_id_map = json.load(f)   # {"0": 213, "1": 45, ...}
+                self.song_id_map = json.load(f)
             print(f"  → {len(self.song_id_map)} entradas")
 
             print("[ENGINE] Cargando índice FAISS de letras...")
@@ -101,15 +101,12 @@ class SearchEngine:
             traceback.print_exc()
 
     def get_song_by_id(self, song_id: int) -> dict | None:
-        # Verificar que df_meta no sea None antes de usarlo (Python 3.14 compatibility)
         if self.df_meta is None or not isinstance(self.df_meta, pd.DataFrame):
-            print(f"[ENGINE] ⚠️ df_meta es nulo o inválido para song_id={song_id}")
             return None
-        
         row = self.df_meta[self.df_meta["song_id"] == song_id]
         if row.empty:
             return None
-        r = row.iloc[0]  # Obtener la primera fila del resultado
+        r = row.iloc[0]
         return {
             "song_id": int(r["song_id"]),
             "title":   str(r.get("title",  "—")),
@@ -122,24 +119,13 @@ class SearchEngine:
 
 engine = SearchEngine()
 
-
 # ──────────────────────────────────────────────────────────────────────────────
-# INFERENCIA DE PESOS desde el plan del router
+# PESOS DINÁMICOS
 # ──────────────────────────────────────────────────────────────────────────────
 
 def _infer_weights(lyric_positive: list, clap_positive: list) -> tuple[float, float]:
-    """
-    Infiere pesos dinámicos según qué ramas tiene el router pobladas.
-
-    Casos:
-      Ambas presentes  → 0.6 lírica / 0.4 audio  (lírica priorizada)
-      Solo lírica      → 0.9 / 0.1
-      Solo audio       → 0.1 / 0.9
-      Ninguna          → 0.7 / 0.3  (fallback balanceado)
-    """
     has_lyric = bool(lyric_positive)
     has_audio = bool(clap_positive)
-
     if has_lyric and has_audio:
         return 0.6, 0.4
     elif has_lyric:
@@ -149,9 +135,8 @@ def _infer_weights(lyric_positive: list, clap_positive: list) -> tuple[float, fl
     else:
         return 0.7, 0.3
 
-
 # ──────────────────────────────────────────────────────────────────────────────
-# FUSIÓN HÍBRIDA (Late Fusion — RRF + suma ponderada)
+# FUSIÓN HÍBRIDA (RRF + suma ponderada)
 # ──────────────────────────────────────────────────────────────────────────────
 
 def _normalize_scores(results: list[tuple[int, float]]) -> dict[int, float]:
@@ -176,30 +161,23 @@ def compute_hybrid_score(
 ) -> list[tuple[int, float]]:
     norm_lyrics = _normalize_scores(lyrics_results)
     norm_audio  = _normalize_scores(audio_results)
-
     rank_lyrics = {sid: rank for rank, (sid, _) in enumerate(lyrics_results)}
     rank_audio  = {sid: rank for rank, (sid, _) in enumerate(audio_results)}
-
-    all_ids = set(norm_lyrics) | set(norm_audio)
-    fused = {}
-
+    all_ids     = set(norm_lyrics) | set(norm_audio)
+    fused       = {}
     for sid in all_ids:
-        base = lyric_weight * norm_lyrics.get(sid, 0.0) + \
-               audio_weight * norm_audio.get(sid,  0.0)
-
-        rrf = 0.0
+        base = (lyric_weight * norm_lyrics.get(sid, 0.0) +
+                audio_weight * norm_audio.get(sid,  0.0))
+        rrf  = 0.0
         if sid in rank_lyrics:
             rrf += _rrf_score(rank_lyrics[sid])
         if sid in rank_audio:
             rrf += _rrf_score(rank_audio[sid])
-
         fused[sid] = base + 0.1 * rrf
-
     return sorted(fused.items(), key=lambda x: x[1], reverse=True)
 
-
 # ──────────────────────────────────────────────────────────────────────────────
-# ORQUESTADOR PRINCIPAL
+# BÚSQUEDA
 # ──────────────────────────────────────────────────────────────────────────────
 
 def _execute_search(
@@ -210,15 +188,13 @@ def _execute_search(
     lyric_weight:   float,
     audio_weight:   float,
     excluded_ids:   set | None = None,
-) -> tuple[list[tuple[int, float]], list[tuple[int, float]], list[tuple[int, float]]]:
+) -> tuple[list, list, list]:
     """
     Ejecuta ambas ramas de búsqueda y fusiona con RRF.
     Devuelve (lyrics_results, audio_results, fused).
-    Si excluded_ids se proporciona, filtra esos song_ids del resultado fusionado.
     """
     excluded_ids = excluded_ids or set()
 
-    # ── Rama Lírica ───────────────────────────────────────────────────────
     lyrics_results = []
     if lyric_positive:
         try:
@@ -233,7 +209,6 @@ def _execute_search(
             print(f"[EXEC] Búsqueda lírica falló: {e}")
             traceback.print_exc()
 
-    # ── Rama Acústica ─────────────────────────────────────────────────────
     audio_results = []
     if clap_positive:
         try:
@@ -247,23 +222,22 @@ def _execute_search(
         except Exception as e:
             print(f"[EXEC] Búsqueda acústica falló: {e}")
 
-    # ── Fusión ────────────────────────────────────────────────────────────
     if not lyrics_results and not audio_results:
-        return lyrics_results, audio_results, []
+        return [], [], []
 
     fused = compute_hybrid_score(
-        lyrics_results,
-        audio_results,
+        lyrics_results, audio_results,
         lyric_weight=lyric_weight,
         audio_weight=audio_weight,
     )
-
-    # Filtrar excluidos
     if excluded_ids:
         fused = [(sid, sc) for sid, sc in fused if sid not in excluded_ids]
 
     return lyrics_results, audio_results, fused
 
+# ──────────────────────────────────────────────────────────────────────────────
+# ORQUESTADOR PRINCIPAL
+# ──────────────────────────────────────────────────────────────────────────────
 
 def get_top_k_results(query: str, k: int = FINAL_TOP_K) -> dict:
     if not engine.ready:
@@ -274,21 +248,17 @@ def get_top_k_results(query: str, k: int = FINAL_TOP_K) -> dict:
         chain = _import_router()
         plan  = chain.invoke({"query": query})
 
-        # Formato real: todas las claves son listas de strings
         clap_positive  = plan.get("clap_positive",  [])
         clap_negative  = plan.get("clap_negative",  [])
         lyric_positive = plan.get("lyric_positive", [])
         lyric_negative = plan.get("lyric_negative", [])
 
-        # Normalizar: si alguna clave llegó como string, envolverla en lista
         if isinstance(clap_positive,  str): clap_positive  = [clap_positive]
         if isinstance(clap_negative,  str): clap_negative  = [clap_negative]
         if isinstance(lyric_positive, str): lyric_positive = [lyric_positive]
         if isinstance(lyric_negative, str): lyric_negative = [lyric_negative]
 
-        # Inferir pesos desde presencia de queries
         lyric_weight, audio_weight = _infer_weights(lyric_positive, clap_positive)
-
         print(f"[PLAN] lyric={len(lyric_positive)}q  audio={len(clap_positive)}q  "
               f"pesos={lyric_weight}/{audio_weight}")
 
@@ -302,41 +272,47 @@ def get_top_k_results(query: str, k: int = FINAL_TOP_K) -> dict:
         audio_weight   = 0.3
         plan           = {"_fallback": str(e)}
 
-    # ── BÚSQUEDA + LOOP DE REFLEXIÓN CON JUEZ ─────────────────────────────────
-    judge_fn       = _import_judge()
-    excluded_ids   = set()
-    judge_log      = []       # historial de veredictos
-    final_verdict  = None
-    approved_song  = None
+    # ── LOOP DE REFLEXIÓN CON JUEZ ─────────────────────────────────────────────
+    # Cada iteración:
+    #   1. _execute_search con los vectores fijos del router
+    #   2. Juez evalúa top-1
+    #   3a. Aprueba → fin
+    #   3b. Rechaza → tool call exclude_song registra la exclusión en el pool
+    #               → siguiente iteración con la misma query, song excluida
+
+    judge_fn, ExclusionPool = _import_judge()
+    pool          = ExclusionPool(total_candidates=TOP_K)
+    judge_log     = []
+    final_verdict = None
+    approved_song = None
 
     for iteration in range(1, MAX_JUDGE_ITERS + 1):
         print(f"\n{'='*60}")
         print(f"[JUDGE LOOP] Iteración {iteration}/{MAX_JUDGE_ITERS}")
-        print(f"[JUDGE LOOP] lyric_negative actual: {lyric_negative}")
+        print(f"[JUDGE LOOP] Excluidas hasta ahora: {pool.excluded_ids}")
         print(f"{'='*60}")
 
-        # ── Ejecutar búsqueda ─────────────────────────────────────────────
-        lyrics_results, audio_results, fused = _execute_search(
+        _, _, fused = _execute_search(
             lyric_positive=lyric_positive,
             lyric_negative=lyric_negative,
             clap_positive=clap_positive,
             clap_negative=clap_negative,
             lyric_weight=lyric_weight,
             audio_weight=audio_weight,
-            excluded_ids=excluded_ids,
+            excluded_ids=pool.excluded_ids,
         )
 
         if not fused:
-            print("[JUDGE LOOP] Sin resultados tras filtrar excluidos.")
+            print("[JUDGE LOOP] Sin candidatos disponibles.")
             break
 
-        # ── Tomar top-1 y leer letra ──────────────────────────────────────
+        # ── Top-1 ─────────────────────────────────────────────────────────
         top_song_id, top_score = fused[0]
         top_meta = engine.get_song_by_id(top_song_id)
 
         if not top_meta or not top_meta.get("lyrics"):
             print(f"[JUDGE LOOP] Sin letra para song_id={top_song_id}, saltando.")
-            excluded_ids.add(top_song_id)
+            pool.exclude(top_song_id, "sin letra disponible")
             continue
 
         print(f"[JUDGE LOOP] Evaluando: {top_meta['title']} — {top_meta['artist']}")
@@ -347,6 +323,9 @@ def get_top_k_results(query: str, k: int = FINAL_TOP_K) -> dict:
             lyrics=top_meta["lyrics"],
             lyric_positive=lyric_positive,
             lyric_negative=lyric_negative,
+            song_id=top_song_id,
+            song_title=top_meta["title"],
+            pool=pool,
         )
         verdict["iteration"] = iteration
         verdict["song_id"]   = top_song_id
@@ -359,16 +338,12 @@ def get_top_k_results(query: str, k: int = FINAL_TOP_K) -> dict:
             approved_song = top_song_id
             break
 
-        # ── Rechazada: excluir y reintentar ─────────────────────────────────
-        print(f"[JUDGE LOOP] ❌ Rechazada: {verdict.get('reason', '')}")
-        excluded_ids.add(top_song_id)
+        print(f"[JUDGE LOOP] ❌ Rechazada. Pool excluidas: {pool.excluded_ids}")
 
     else:
-        # Se agotaron las iteraciones sin aprobación
         print(f"[JUDGE LOOP] ⚠ Máximo de iteraciones alcanzado sin aprobación.")
 
-    # ── BUILD RESPONSE ────────────────────────────────────────────────────────
-    # Re-ejecutar búsqueda final con los negativos actualizados
+    # ── RANKING FINAL ─────────────────────────────────────────────────────────
     _, _, fused_final = _execute_search(
         lyric_positive=lyric_positive,
         lyric_negative=lyric_negative,
@@ -376,16 +351,15 @@ def get_top_k_results(query: str, k: int = FINAL_TOP_K) -> dict:
         clap_negative=clap_negative,
         lyric_weight=lyric_weight,
         audio_weight=audio_weight,
-        excluded_ids=set(),  # no excluir para el ranking final
+        excluded_ids=set(),
     )
 
-    # Si hay una canción aprobada, ponerla primero
+    # Canción aprobada siempre en primer lugar
     if approved_song is not None:
-        fused_final = [
-            (sid, sc) for sid, sc in fused_final if sid == approved_song
-        ] + [
-            (sid, sc) for sid, sc in fused_final if sid != approved_song
-        ]
+        fused_final = (
+            [(sid, sc) for sid, sc in fused_final if sid == approved_song] +
+            [(sid, sc) for sid, sc in fused_final if sid != approved_song]
+        )
 
     results = []
     for song_id, score in fused_final[:k]:
@@ -393,23 +367,19 @@ def get_top_k_results(query: str, k: int = FINAL_TOP_K) -> dict:
         if meta:
             meta["score"]     = round(score, 4)
             meta["score_pct"] = round(score * 100, 1)
-            # No enviar la letra completa en el response JSON
             meta.pop("lyrics", None)
             results.append(meta)
 
     return {
-        "query":           query,
-        "plan":            plan,
-        "results":         results,
-        "lyric_weight":    lyric_weight,
-        "audio_weight":    audio_weight,
-        "n_lyrics":        len(lyrics_results),
-        "n_audio":         len(audio_results),
-        "judge_verdict":   final_verdict,
+        "query":            query,
+        "plan":             plan,
+        "results":          results,
+        "lyric_weight":     lyric_weight,
+        "audio_weight":     audio_weight,
+        "judge_verdict":    final_verdict,
         "judge_iterations": len(judge_log),
-        "judge_log":       judge_log,
+        "judge_log":        judge_log,
     }
-
 
 # ──────────────────────────────────────────────────────────────────────────────
 # ENDPOINTS FLASK
@@ -442,7 +412,6 @@ def health():
         "lyrics_vectors": engine.idx_lyrics.ntotal if engine.idx_lyrics else 0,
         "audio_vectors":  engine.idx_audio.ntotal  if engine.idx_audio  else 0,
     })
-
 
 # ──────────────────────────────────────────────────────────────────────────────
 # ARRANQUE

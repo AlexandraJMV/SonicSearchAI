@@ -82,7 +82,7 @@ def _encode_text(text: str, model: ClapModel, processor: ClapProcessor) -> np.nd
         output = model.get_text_features(**inputs)
 
     # Debug: mostrar tipo y atributos disponibles
-    print(f"[CLAP DEBUG] type(output): {type(output)}")
+    #print(f"[CLAP DEBUG] type(output): {type(output)}")
 
     # Extraer tensor según lo que retorne
     if isinstance(output, torch.Tensor):
@@ -94,9 +94,9 @@ def _encode_text(text: str, model: ClapModel, processor: ClapProcessor) -> np.nd
     else:
         # Último recurso: primer elemento si es iterable
         vec_tensor = output[0]
-        print(f"[CLAP DEBUG] Usando output[0], shape: {vec_tensor.shape}")
+        #print(f"[CLAP DEBUG] Usando output[0], shape: {vec_tensor.shape}")
 
-    print(f"[CLAP DEBUG] vec_tensor.shape: {vec_tensor.shape}")
+    #print(f"[CLAP DEBUG] vec_tensor.shape: {vec_tensor.shape}")
 
     vec = vec_tensor.squeeze().cpu().float().numpy()
     norm = np.linalg.norm(vec)
