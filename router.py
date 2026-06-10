@@ -209,9 +209,7 @@ if __name__ == "__main__":
     chain = get_router_chain()
 
     test_queries = [
-        "canciones melancólicas con guitarra acústica",
-        "algo con mucho bajo y ritmo para entrenar",
-        "letra sobre soledad y lluvia",
+        "cancion que habla literal de un pequeño cerebro que se me va. se va mi cerebro",
     ]
 
     for q in test_queries:

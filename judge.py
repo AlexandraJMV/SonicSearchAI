@@ -50,6 +50,32 @@ class ExclusionPool:
 _active_pool: ExclusionPool | None = None
 
 
+tools = [
+    {
+        "type": "function",
+        "name": "exclude_song",
+        "description": "Excluye una canción del pool de candidatos de búsqueda. Llama a esta herramienta SOLO cuando decidas rechazar una canción.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "song_id": {
+                    "type": "string",
+                    "description": "ID numérico de la canción rechazada.",
+                },
+                "reason": {
+                    "type": "string",
+                    "description": "Razón concisa de la exclusión (en inglés, máx. 15 palabras).",
+                },
+            },
+            "required": ["song_id", "reason"],
+        },
+    }
+]
+
+input_list = {
+    
+}
+
 @tool
 def exclude_song(song_id: str, reason: str) -> dict:
     """
@@ -95,6 +121,10 @@ HOW TO ACT:
 Do NOT explain your reasoning before calling the tool.
 Do NOT produce JSON manually.
 """
+
+## Explicitar JSON con parámetros para el tool calll
+
+
 
 VERDICT_HUMAN_TEMPLATE = """\
 QUERY: {query}
