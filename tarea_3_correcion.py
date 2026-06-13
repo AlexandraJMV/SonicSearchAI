@@ -10,6 +10,7 @@ from typing import TypedDict, List, Dict, Any, Annotated
 
 from langgraph.graph import StateGraph, START, END
 from langgraph.prebuilt import ToolNode
+from langgraph.checkpoint.memory import MemorySaver
 from langchain_core.messages import HumanMessage, SystemMessage, AIMessage, ToolMessage, AnyMessage
 from langchain_core.tools import tool
 from langchain_groq import ChatGroq
@@ -52,20 +53,26 @@ GLOBAL_METADATA = _load_song_metadata()
 ##################################################################################################
 
 class EstadoRecomendacionMusical(TypedDict):
-    query: str
-    messages: Annotated[List[AnyMessage], operator.add]
-    # Canal aislado para el ciclo Ejecutor ↔ ToolNode.
+    # ── Campos renombrados para coincidir con el patrón del notebook ──
+    texto_fuente: str                                                    # antes: query
+    esquema_json: Dict[str, Any]                                         # nuevo
+    mensajes_investigador: Annotated[List[AnyMessage], operator.add]     # antes: messages
+    contexto_investigado: str                                            # nuevo
+    diapositivas_generadas: List[Dict[str, Any]]                         # antes: candidates
+    indice_actual: int                                                   # nuevo
+    estado_compilacion: str                                              # antes: estado_recomendacion
+
+    # ── Canal aislado para el ciclo Ejecutor ↔ ToolNode ──
     # Sin reducer: se sobreescribe en cada ronda para que el LLM
     # no reutilice tool_calls de iteraciones anteriores.
     executor_messages: List[AnyMessage]
-    candidates: List[Dict[str, Any]]
+
     excluded_ids: List[int]                          # IDs ya evaluados, para excluirlos en rondas siguientes
     semantic_feedback: Annotated[List[Dict[str, Any]], operator.add]
     sem_vector: Annotated[List[str], operator.add]
     sem_vector_neg: Annotated[List[str], operator.add]
     current_step: str
     veredicto: Annotated[List[Dict[str, Any]], operator.add]
-    estado_recomendacion: str
 
 
 ##################################################################################################
@@ -101,7 +108,7 @@ def busqueda_semantica(
     )
     fused = _reciprocal_rank_fusion(all_raw)
     print(f"  [TOOL busqueda_semantica] → {len(fused)} candidatos tras RRF")
-    
+
     result = [{"song_id": int(sid), "score": float(sc)} for sid, sc in fused[:top_k]]
     return result
 
@@ -127,7 +134,7 @@ def nodo_ejecutor_herramientas(state: EstadoRecomendacionMusical) -> dict:
     # Añadimos el ToolMessage al canal aislado (sobreescritura completa)
     return {
         "executor_messages": exec_msgs + tool_msgs,
-        "messages": tool_msgs,  # log general
+        "mensajes_investigador": tool_msgs,  # log general
     }
 
 
@@ -249,7 +256,6 @@ Reply ONLY with a JSON:
 }
 """)
 
-
 PROMPT_REFINADOR_SEMANTICO = SystemMessage(content="""
 You are the Semantic Refiner of SonicSearch AI.
 
@@ -314,10 +320,10 @@ def _call_llm_json(system_prompt: SystemMessage, state_payload: dict) -> dict:
 def nodo_planificador(state: EstadoRecomendacionMusical) -> dict:
     print("\n[PLANIFICADOR] Generando vectores de búsqueda semántica...")
     payload = {
-        "original_query_verbatim": state["query"],
+        "original_query_verbatim": state["texto_fuente"],
     }
     resultado = _call_llm_json(PROMPT_PLANIFICADOR, payload)
-    resultado["estado_recomendacion"] = "buscando"
+    resultado["estado_compilacion"] = "buscando"
     resultado["executor_messages"] = []   # canal limpio para primera ronda
     resultado["excluded_ids"] = []        # sin exclusiones al inicio
     print(f"  query_type     : {resultado.get('query_type', '?')}")
@@ -350,8 +356,8 @@ def nodo_ejecutor(state: EstadoRecomendacionMusical) -> dict:
 
             print(f"  [EJECUTOR] {len(candidates)} candidatos en Estado.")
             return {
-                "candidates": candidates,
-                "estado_recomendacion": "finalizada",
+                "diapositivas_generadas": candidates,
+                "estado_compilacion": "finalizada",
                 "current_step": "ejecutado",
             }
 
@@ -378,13 +384,13 @@ def nodo_ejecutor(state: EstadoRecomendacionMusical) -> dict:
     # Acumular dentro del canal aislado de esta ronda
     return {
         "executor_messages": exec_msgs + [response],
-        "messages": [response],  # log general (operator.add)
+        "mensajes_investigador": [response],  # log general (operator.add)
     }
 
 
 def nodo_evaluador_recomendaciones(state: EstadoRecomendacionMusical) -> dict:
     n_iter = len(state.get("veredicto", [])) + 1
-    candidates = state.get("candidates", [])
+    candidates = state.get("diapositivas_generadas", [])
     top1 = candidates[0] if candidates else {}
 
     # INYECCIÓN DE METADATOS: El juez necesita leer la letra para evaluar
@@ -401,7 +407,7 @@ def nodo_evaluador_recomendaciones(state: EstadoRecomendacionMusical) -> dict:
     print(f"\n[EVALUADOR] Iteración {n_iter} — evaluando TOP-1: {top1_enrich.get('title', 'Unknown')}")
 
     payload = {
-        "query": state["query"],
+        "query": state["texto_fuente"],
         "top1_candidate": top1_enrich,
         "iteracion": n_iter,
     }
@@ -435,13 +441,13 @@ def nodo_evaluador_recomendaciones(state: EstadoRecomendacionMusical) -> dict:
 def nodo_refinador_semantico(state: EstadoRecomendacionMusical) -> dict:
     print("\n[REFINADOR SEMÁNTICO] Ajustando vectores semánticos...")
     payload = {
-        "original_query_verbatim": state["query"],
+        "original_query_verbatim": state["texto_fuente"],
         "judge_feedback": state.get("semantic_feedback", [])[-1:],
         "vectors_that_failed": state.get("sem_vector", []),
         "negative_vectors_current": state.get("sem_vector_neg", []),
     }
     resultado = _call_llm_json(PROMPT_REFINADOR_SEMANTICO, payload)
-    resultado["estado_recomendacion"] = "buscando"
+    resultado["estado_compilacion"] = "buscando"
     resultado["executor_messages"] = []   # resetear canal aislado para la nueva ronda
     print(f"  nuevos sem_vector    : {resultado.get('sem_vector', [])}")
     print(f"  nuevos sem_vector_neg: {resultado.get('sem_vector_neg', [])}")
@@ -472,7 +478,7 @@ def router_juez(state: EstadoRecomendacionMusical) -> str:
 
 
 def router_ejecutor(state: EstadoRecomendacionMusical) -> str:
-    if state.get("estado_recomendacion") == "finalizada":
+    if state.get("estado_compilacion") == "finalizada":
         return "juzgar"
 
     exec_msgs = state.get("executor_messages", [])
@@ -530,11 +536,14 @@ grafo_recomendacion.add_edge("Refinador Semántico", "Ejecutor")
 #
 ##################################################################################################
 
-app = grafo_recomendacion.compile()
+# Compilar con checkpointer para persistencia y streaming
+banco_memoria = MemorySaver()
+app = grafo_recomendacion.compile(checkpointer=banco_memoria)
+
 
 ##################################################################################################
 #
-# PUNTO DE ENTRADA
+# HELPERS DE DISPLAY
 #
 ##################################################################################################
 
@@ -545,7 +554,7 @@ def _display_top1(candidate: Dict[str, Any], metadata: Dict[int, Dict[str, Any]]
 
     song_id = candidate.get("song_id")
     score = candidate.get("score", "?")
-    
+
     print(f"  FAISS id : {song_id}")
     print(f"  Score    : {score:.4f}" if isinstance(score, float) else f"  Score    : {score}")
 
@@ -555,7 +564,7 @@ def _display_top1(candidate: Dict[str, Any], metadata: Dict[int, Dict[str, Any]]
         artist = meta.get("artist") or meta.get("artist_name") or meta.get("author") or "?"
         print(f"  Título   : {title}")
         print(f"  Artista  : {artist}")
-        
+
         skip = {"title", "song_name", "name", "artist", "artist_name", "author", "lyrics", "lyric"}
         for k, v in meta.items():
             if k not in skip and v:
@@ -566,36 +575,98 @@ def _display_top1(candidate: Dict[str, Any], metadata: Dict[int, Dict[str, Any]]
     print("=" * 60)
 
 
+##################################################################################################
+#
+# PUNTO DE ENTRADA
+#
+##################################################################################################
+
 if __name__ == "__main__":
     print("=" * 60)
     print("  SonicSearch AI — Recomendación Musical (Semantic Mode)")
     print("=" * 60)
 
-    estado_inicial = EstadoRecomendacionMusical(
-        query="song about a brain thats very little and is leaving me behind  little and is leaving me behind  little and is leaving me behind  little and is leaving me but i want it back please ",
-        messages=[],
-        executor_messages=[],
-        candidates=[],
-        excluded_ids=[],
-        semantic_feedback=[],
-        sem_vector=[],
-        sem_vector_neg=[],
-        current_step="inicio",
-        veredicto=[],
-        estado_recomendacion="iniciada",
-    )
+    texto_plano = "song about a brain thats very little and is leaving me behind  little and is leaving me behind  little and is leaving me behind  little and is leaving me but i want it back please"
 
-    print(f"\nQuery: {estado_inicial['query']}\n")
-    resultado = app.invoke(estado_inicial)
+    input_inicial = {
+        "texto_fuente": texto_plano,
+        "esquema_json": {},
+        "mensajes_investigador": [],
+        "contexto_investigado": "",
+        "diapositivas_generadas": [],
+        "indice_actual": 0,
+        "estado_compilacion": "iniciada",
+        # ── canales internos ──
+        "executor_messages": [],
+        "excluded_ids": [],
+        "semantic_feedback": [],
+        "sem_vector": [],
+        "sem_vector_neg": [],
+        "current_step": "inicio",
+        "veredicto": [],
+    }
 
-    candidates = resultado.get("candidates", [])
+    print(f"\nQuery: {input_inicial['texto_fuente']}\n")
 
-    if candidates:
-        _display_top1(candidates[0], GLOBAL_METADATA)
+    # Identificador de esta sesión — cambiar para aislar corridas
+    config = {"configurable": {"thread_id": "auditoria_sonicsearch"}}
+
+    try:
+        print("🚀 Ejecutando con persistencia activa...")
+        for update in app.stream(input_inicial, config=config, stream_mode="updates"):
+            print(update)
+
+    except Exception as e:
+        print(f"\n💥 El grafo colapsó: {e}")
+        print("🕵️  Recuperando estado del checkpointer...")
+
+        estado_forense = app.get_state(config).values
+        print("\n--- ¡Estado recuperado con éxito! ---")
+
+        candidates = estado_forense.get("diapositivas_generadas", [])
+        if candidates:
+            _display_top1(candidates[0], GLOBAL_METADATA)
+        else:
+            print("[!] No se encontraron candidatos en el estado recuperado.")
+
+        print(f"\nRondas de evaluación   : {len(estado_forense.get('veredicto', []))}")
+        for v in estado_forense.get("veredicto", []):
+            print(f"  [{v['resultado']}] {v['justificacion']}")
+
     else:
-        print("\n[!] No se encontraron candidatos.")
+        # Flujo normal sin excepción: leer el estado final del checkpointer
+        resultado = app.get_state(config).values
+        candidates = resultado.get("diapositivas_generadas", [])
 
-    print(f"\nCandidatos totales recuperados : {len(candidates)}")
-    print(f"Rondas de evaluación           : {len(resultado['veredicto'])}")
-    for v in resultado["veredicto"]:
-        print(f"  [{v['resultado']}] {v['justificacion']}")
+        if candidates:
+            _display_top1(candidates[0], GLOBAL_METADATA)
+        else:
+            print("\n[!] No se encontraron candidatos.")
+
+        print(f"\nCandidatos recuperados : {len(candidates)}")
+        print(f"Rondas de evaluación   : {len(resultado.get('veredicto', []))}")
+        for v in resultado.get("veredicto", []):
+            print(f"  [{v['resultado']}] {v['justificacion']}")
+    
+    from IPython.display import Image, display
+           
+    # ── Visualización del grafo ──────────────────────────────────
+    print("\n[GRAFO] Generando diagrama...")
+    try:
+        png_bytes = app.get_graph().draw_mermaid_png()
+        output_path = "grafo_sonicsearch.png"
+        with open(output_path, "wb") as f:
+            f.write(png_bytes)
+        print(f"[GRAFO] Diagrama guardado en: {output_path}")
+        # Abrir automáticamente con el visor de imágenes del sistema
+        import subprocess, sys
+        if sys.platform == "win32":
+            subprocess.Popen(["start", output_path], shell=True)
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", output_path])
+        else:
+            subprocess.Popen(["xdg-open", output_path])
+    except Exception as e:
+        # Fallback: imprimir el código Mermaid para pegar en mermaid.live
+        print(f"[GRAFO] PNG falló ({e}), usando Mermaid text:")
+        print(app.get_graph().draw_mermaid())
