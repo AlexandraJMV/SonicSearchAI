@@ -13,7 +13,8 @@
       --bg:        #0a0a0a;
       --surface:   #111111;
       --border:    #1f1f1f;
-      --accent:    #c8f057;   /* lima ácido — el único color */
+      --accent:    #c8f057;   /* lima ácido */
+      --accent2:   #57c8f0;   /* cian para V2 */
       --text:      #e8e8e8;
       --muted:     #555;
       --mono:      'Space Mono', monospace;
@@ -22,7 +23,6 @@
       --transition: 180ms ease;
     }
 
-    /* ── RESET ────────────────────────────────────────────────────────────── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html { font-size: 15px; }
     body {
@@ -34,7 +34,7 @@
       flex-direction: column;
     }
 
-    /* ── LAYOUT ───────────────────────────────────────────────────────────── */
+    /* ── HEADER ───────────────────────────────────────────────────────────── */
     header {
       padding: 2rem 2.5rem 1.5rem;
       border-bottom: 1px solid var(--border);
@@ -42,27 +42,66 @@
       align-items: baseline;
       gap: 1rem;
     }
-    .logo {
-      font-family: var(--sans);
-      font-weight: 800;
-      font-size: 1.35rem;
-      letter-spacing: -0.02em;
-      color: var(--accent);
+    .logo      { font-family: var(--sans); font-weight: 800; font-size: 1.35rem;
+                 letter-spacing: -0.02em; color: var(--accent); }
+    .logo-sub  { font-family: var(--mono); font-size: 0.7rem; color: var(--muted);
+                 letter-spacing: 0.1em; text-transform: uppercase; }
+
+    /* ── MAIN ─────────────────────────────────────────────────────────────── */
+    main { flex: 1; padding: 3rem 2.5rem; max-width: 860px; width: 100%; margin: 0 auto; }
+
+    /* ── MODE SELECTOR ────────────────────────────────────────────────────── */
+    .mode-selector {
+      display: flex;
+      gap: 0;
+      margin-bottom: 2rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      width: fit-content;
     }
-    .logo-sub {
+    .mode-btn {
       font-family: var(--mono);
       font-size: 0.7rem;
-      color: var(--muted);
-      letter-spacing: 0.1em;
+      font-weight: 700;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
+      padding: 0.55rem 1.1rem;
+      background: var(--surface);
+      color: var(--muted);
+      border: none;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
     }
+    .mode-btn:last-child { border-right: none; }
+    .mode-btn:hover      { color: var(--text); background: #161616; }
+    .mode-btn.active[data-mode="v1"] { background: var(--accent); color: #0a0a0a; }
+    .mode-btn.active[data-mode="v2"] { background: var(--accent2); color: #0a0a0a; }
 
-    main {
-      flex: 1;
-      padding: 3rem 2.5rem;
-      max-width: 860px;
-      width: 100%;
-      margin: 0 auto;
+    .mode-badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      padding: 0.1rem 0.35rem;
+      border-radius: 2px;
+      letter-spacing: 0.05em;
+      vertical-align: middle;
+    }
+    .mode-badge.v1 { background: rgba(200,240,87,.15); color: var(--accent); border: 1px solid rgba(200,240,87,.3); }
+    .mode-badge.v2 { background: rgba(87,200,240,.15); color: var(--accent2); border: 1px solid rgba(87,200,240,.3); }
+
+    /* descripción del modo activo */
+    .mode-desc {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-bottom: 1.8rem;
+      min-height: 1em;
+      letter-spacing: 0.04em;
     }
 
     /* ── SEARCH BOX ───────────────────────────────────────────────────────── */
@@ -75,9 +114,7 @@
       overflow: hidden;
       transition: border-color var(--transition);
     }
-    .search-wrapper:focus-within {
-      border-color: var(--accent);
-    }
+    .search-wrapper:focus-within { border-color: var(--accent); }
 
     #query-input {
       flex: 1;
@@ -104,13 +141,14 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
       cursor: pointer;
-      transition: opacity var(--transition);
+      transition: opacity var(--transition), background var(--transition);
       white-space: nowrap;
     }
-    #search-btn:hover { opacity: 0.85; }
+    #search-btn:hover    { opacity: 0.85; }
     #search-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #search-btn.v2-mode  { background: var(--accent2); }
 
-    /* ── ESTADO ───────────────────────────────────────────────────────────── */
+    /* ── STATUS BAR ───────────────────────────────────────────────────────── */
     #status-bar {
       font-family: var(--mono);
       font-size: 0.72rem;
@@ -120,6 +158,7 @@
       letter-spacing: 0.04em;
     }
     #status-bar.running { color: var(--accent); }
+    #status-bar.running.v2 { color: var(--accent2); }
     #status-bar.error   { color: #ff5f5f; }
 
     /* ── PLAN TRACE (acordeón) ────────────────────────────────────────────── */
@@ -141,39 +180,17 @@
       border-bottom: 1px solid var(--border);
     }
     .trace-header:hover { background: #161616; }
-    .trace-label {
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--accent);
-    }
-    .trace-weights {
-      font-family: var(--mono);
-      font-size: 0.68rem;
-      color: var(--muted);
-      margin-left: auto;
-    }
-    .trace-chevron {
-      font-size: 0.6rem;
-      color: var(--muted);
-      transition: transform var(--transition);
-    }
+    .trace-label   { font-family: var(--mono); font-size: 0.68rem;
+                     text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); }
+    .trace-label.v2 { color: var(--accent2); }
+    .trace-weights { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); margin-left: auto; }
+    .trace-chevron { font-size: 0.6rem; color: var(--muted); transition: transform var(--transition); }
     .trace-chevron.open { transform: rotate(180deg); }
-    #plan-body {
-      display: none;
-      padding: 1rem;
-      background: #0d0d0d;
-    }
-    #plan-body.open { display: block; }
-    #plan-json {
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      color: #888;
-      white-space: pre-wrap;
-      word-break: break-all;
-      line-height: 1.7;
-    }
+
+    #plan-body            { display: none; padding: 1rem; background: #0d0d0d; }
+    #plan-body.open       { display: block; }
+    #plan-json            { font-family: var(--mono); font-size: 0.7rem; color: #888;
+                            white-space: pre-wrap; word-break: break-all; line-height: 1.7; }
 
     /* ── RESULTADOS ───────────────────────────────────────────────────────── */
     #results-label {
@@ -185,12 +202,7 @@
       margin-bottom: 1rem;
       display: none;
     }
-
-    #results-list {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
+    #results-list { display: flex; flex-direction: column; gap: 1px; }
 
     .result-card {
       background: var(--surface);
@@ -205,73 +217,33 @@
       transform: translateY(8px);
       animation: fadeUp 250ms ease forwards;
     }
-    @keyframes fadeUp {
-      to { opacity: 1; transform: none; }
-    }
+    /* borde izquierdo de color según modo */
+    .result-card.v1-card { border-left: 2px solid var(--accent); }
+    .result-card.v2-card { border-left: 2px solid var(--accent2); }
 
-    .result-rank {
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      color: var(--muted);
-      text-align: right;
-    }
+    @keyframes fadeUp { to { opacity: 1; transform: none; } }
 
-    .result-meta { min-width: 0; }
-    .result-title {
-      font-weight: 700;
-      font-size: 0.95rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-bottom: 0.25rem;
-    }
-    .result-artist {
-      font-family: var(--mono);
-      font-size: 0.7rem;
-      color: var(--muted);
-    }
-    .result-tags {
-      display: flex;
-      gap: 0.4rem;
-      margin-top: 0.35rem;
-      flex-wrap: wrap;
-    }
-    .tag {
-      font-family: var(--mono);
-      font-size: 0.6rem;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 0.15rem 0.45rem;
-      border: 1px solid var(--border);
-      border-radius: 2px;
-      color: var(--muted);
-    }
-    .tag.genre { border-color: #2a2a2a; color: #777; }
+    .result-rank    { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-align: right; }
+    .result-meta    { min-width: 0; }
+    .result-title   { font-weight: 700; font-size: 0.95rem; white-space: nowrap;
+                      overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.25rem; }
+    .result-artist  { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+    .result-tags    { display: flex; gap: 0.4rem; margin-top: 0.35rem; flex-wrap: wrap; }
+    .tag            { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.06em;
+                      text-transform: uppercase; padding: 0.15rem 0.45rem;
+                      border: 1px solid var(--border); border-radius: 2px; color: var(--muted); }
+    .tag.genre      { border-color: #2a2a2a; color: #777; }
+    /* etiqueta "V1 / V2" en la tarjeta */
+    .tag.mode-v1    { border-color: rgba(200,240,87,.3); color: var(--accent); }
+    .tag.mode-v2    { border-color: rgba(87,200,240,.3); color: var(--accent2); }
 
-    .result-score {
-      text-align: right;
-    }
-    .score-bar-wrap {
-      width: 60px;
-      height: 3px;
-      background: var(--border);
-      border-radius: 2px;
-      overflow: hidden;
-      margin-bottom: 0.3rem;
-    }
-    .score-bar {
-      height: 100%;
-      background: var(--accent);
-      border-radius: 2px;
-      transition: width 400ms ease;
-    }
-    .score-num {
-      font-family: var(--mono);
-      font-size: 0.65rem;
-      color: var(--muted);
-    }
+    .result-score   { text-align: right; }
+    .score-bar-wrap { width: 60px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 0.3rem; }
+    .score-bar      { height: 100%; background: var(--accent); border-radius: 2px; transition: width 400ms ease; }
+    .score-bar.v2   { background: var(--accent2); }
+    .score-num      { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); }
 
-    /* ── EMPTY / SKELETON ─────────────────────────────────────────────────── */
+    /* ── SKELETON / EMPTY ─────────────────────────────────────────────────── */
     .skeleton {
       height: 72px;
       background: linear-gradient(90deg, var(--surface) 25%, #161616 50%, var(--surface) 75%);
@@ -280,18 +252,8 @@
       border-radius: var(--radius);
       border: 1px solid var(--border);
     }
-    @keyframes shimmer {
-      0%   { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    .empty-state {
-      font-family: var(--mono);
-      font-size: 0.75rem;
-      color: var(--muted);
-      padding: 2rem 0;
-      text-align: center;
-    }
+    @keyframes shimmer { 0%{ background-position:200% 0 } 100%{ background-position:-200% 0 } }
+    .empty-state { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); padding: 2rem 0; text-align: center; }
 
     /* ── FOOTER ───────────────────────────────────────────────────────────── */
     footer {
@@ -301,20 +263,9 @@
       justify-content: space-between;
       align-items: center;
     }
-    .footer-mono {
-      font-family: var(--mono);
-      font-size: 0.65rem;
-      color: var(--muted);
-      letter-spacing: 0.06em;
-    }
-    #health-dot {
-      display: inline-block;
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: var(--muted);
-      margin-right: 0.4rem;
-      vertical-align: middle;
-    }
+    .footer-mono { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.06em; }
+    #health-dot  { display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+                   background: var(--muted); margin-right: 0.4rem; vertical-align: middle; }
     #health-dot.ok  { background: var(--accent); }
     #health-dot.err { background: #ff5f5f; }
   </style>
@@ -324,11 +275,26 @@
 <!-- ── HEADER ──────────────────────────────────────────────────────────────── -->
 <header>
   <span class="logo">SonicSearch</span>
-  <span class="logo-sub">Multimodal · v0.1</span>
+  <span class="logo-sub">Multimodal · v0.2</span>
 </header>
 
 <!-- ── MAIN ────────────────────────────────────────────────────────────────── -->
 <main>
+
+  <!-- Mode selector -->
+  <div class="mode-selector">
+    <button class="mode-btn active" data-mode="v1">
+      V1 <span class="mode-badge v1">Pipeline</span>
+    </button>
+    <button class="mode-btn" data-mode="v2">
+      V2 <span class="mode-badge v2">Multi-agente</span>
+    </button>
+  </div>
+
+  <!-- Mode description -->
+  <div class="mode-desc" id="mode-desc">
+    Router LLM → Multi-Query FAISS → RRF · Rápido y directo
+  </div>
 
   <!-- Search box -->
   <div class="search-wrapper">
@@ -348,7 +314,7 @@
   <!-- Plan trace (acordeón) -->
   <div id="plan-trace">
     <div class="trace-header" id="trace-toggle">
-      <span class="trace-label">▸ Traza del planificador</span>
+      <span class="trace-label" id="trace-label">▸ Traza del planificador</span>
       <span class="trace-weights" id="trace-weights"></span>
       <span class="trace-chevron" id="trace-chevron">▼</span>
     </div>
@@ -371,21 +337,43 @@
     <span id="health-dot"></span>
     <span id="health-text">comprobando motor...</span>
   </span>
-  <span class="footer-mono">Plan-and-Execute · Late Fusion RRF</span>
+  <span class="footer-mono" id="footer-mode">V1 · Multi-Query RRF</span>
 </footer>
 
 <!-- ── SCRIPT ──────────────────────────────────────────────────────────────── -->
 <script>
-  const input     = document.getElementById('query-input');
-  const btn       = document.getElementById('search-btn');
-  const statusBar = document.getElementById('status-bar');
-  const planTrace = document.getElementById('plan-trace');
-  const planBody  = document.getElementById('plan-body');
-  const planJson  = document.getElementById('plan-json');
+  // ── Estado de UI ──────────────────────────────────────────────────────────
+  let currentMode = 'v1';
+
+  const MODE_CONFIG = {
+    v1: {
+      desc:       'Router LLM → Multi-Query FAISS → RRF · Rápido y directo',
+      traceLabel: '▸ Traza V1 · Router + vectores',
+      footerText: 'V1 · Multi-Query RRF',
+      runningMsg: '● buscando con V1…',
+    },
+    v2: {
+      desc:       'LangGraph multiagente: Planificador → Ejecutor → Evaluador → Refinadores',
+      traceLabel: '▸ Traza V2 · LangGraph multiagente',
+      footerText: 'V2 · Multi-agente LangGraph',
+      runningMsg: '● buscando con V2 (puede tardar más)…',
+    },
+  };
+
+  // ── Elementos ────────────────────────────────────────────────────────────
+  const input        = document.getElementById('query-input');
+  const btn          = document.getElementById('search-btn');
+  const statusBar    = document.getElementById('status-bar');
+  const planTrace    = document.getElementById('plan-trace');
+  const planBody     = document.getElementById('plan-body');
+  const planJson     = document.getElementById('plan-json');
   const traceWeights = document.getElementById('trace-weights');
   const traceChevron = document.getElementById('trace-chevron');
+  const traceLabel   = document.getElementById('trace-label');
   const resultsList  = document.getElementById('results-list');
   const resultsLabel = document.getElementById('results-label');
+  const modeDesc     = document.getElementById('mode-desc');
+  const footerMode   = document.getElementById('footer-mode');
 
   // ── Health check al cargar ───────────────────────────────────────────────
   (async () => {
@@ -395,17 +383,42 @@
       const r = await fetch('/health');
       const d = await r.json();
       if (d.ready) {
-        dot.className  = 'ok';
-        text.textContent = `Motor listo · ${d.songs} canciones · ${d.lyrics_vectors} vectores lírica · ${d.audio_vectors} vectores audio`;
+        dot.className    = 'ok';
+        text.textContent = `Motor listo · ${d.songs} canciones · ${d.lyrics_vectors} vec. lírica · ${d.audio_vectors} vec. audio`;
       } else {
-        dot.className  = 'err';
+        dot.className    = 'err';
         text.textContent = `Motor no listo: ${d.error || 'error desconocido'}`;
       }
     } catch {
-      dot.className  = 'err';
+      dot.className    = 'err';
       text.textContent = 'No se pudo conectar con el servidor';
     }
   })();
+
+  // ── Cambio de modo ────────────────────────────────────────────────────────
+  document.querySelectorAll('.mode-btn').forEach(btnEl => {
+    btnEl.addEventListener('click', () => {
+      const mode = btnEl.dataset.mode;
+      if (mode === currentMode) return;
+      currentMode = mode;
+
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+
+      const cfg = MODE_CONFIG[mode];
+      modeDesc.textContent   = cfg.desc;
+      footerMode.textContent = cfg.footerText;
+
+      // Actualizar color del botón de búsqueda
+      btn.classList.toggle('v2-mode', mode === 'v2');
+
+      // Limpiar estado previo
+      planTrace.style.display   = 'none';
+      resultsLabel.style.display = 'none';
+      resultsList.innerHTML      = '';
+      setStatus('', '');
+    });
+  });
 
   // ── Toggle traza ─────────────────────────────────────────────────────────
   document.getElementById('trace-toggle').addEventListener('click', () => {
@@ -418,18 +431,18 @@
     const query = input.value.trim();
     if (!query) return;
 
-    // Estado: cargando
     btn.disabled = true;
-    setStatus('running', '● buscando...');
+    const cfg    = MODE_CONFIG[currentMode];
+    setStatus('running' + (currentMode === 'v2' ? ' v2' : ''), cfg.runningMsg);
     showSkeletons();
-    planTrace.style.display = 'none';
+    planTrace.style.display    = 'none';
     resultsLabel.style.display = 'none';
 
     try {
       const res  = await fetch('/search', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ query }),
+        body:    JSON.stringify({ query, mode: currentMode }),
       });
       const data = await res.json();
 
@@ -439,15 +452,12 @@
         return;
       }
 
-      // Mostrar traza del planificador
       renderPlan(data);
+      renderResults(data.results, currentMode);
 
-      // Mostrar resultados
-      renderResults(data.results);
-
-      const n = data.results.length;
-      const from = `lírica:${data.n_lyrics ?? '—'} · audio:${data.n_audio ?? '—'}`;
-      setStatus('', `${n} resultado${n !== 1 ? 's' : ''} · ${from}`);
+      const n   = data.results.length;
+      const tag = `<span class="mode-badge ${currentMode}">${currentMode.toUpperCase()}</span>`;
+      setStatus('', `${n} resultado${n !== 1 ? 's' : ''}`);
 
     } catch (err) {
       setStatus('error', `✕ Error de red: ${err.message}`);
@@ -462,26 +472,35 @@
 
   // ── Helpers de UI ────────────────────────────────────────────────────────
   function setStatus(cls, msg) {
-    statusBar.className = cls;
+    statusBar.className   = cls;
     statusBar.textContent = msg;
   }
 
   function showSkeletons(n = 5) {
     resultsList.innerHTML = Array.from({ length: n })
-      .map(() => `<div class="skeleton"></div>`)
-      .join('');
+      .map(() => `<div class="skeleton"></div>`).join('');
   }
 
   function renderPlan(data) {
     if (!data.plan) return;
     planTrace.style.display = 'block';
-    planJson.textContent = JSON.stringify(data.plan, null, 2);
-    const lw = data.lyric_weight != null ? (data.lyric_weight * 100).toFixed(0) : '—';
-    const aw = data.audio_weight  != null ? (data.audio_weight  * 100).toFixed(0) : '—';
-    traceWeights.textContent = `lírica ${lw}% · audio ${aw}%`;
+    planJson.textContent    = JSON.stringify(data.plan, null, 2);
+
+    const cfg = MODE_CONFIG[data.mode || currentMode];
+    traceLabel.textContent = cfg.traceLabel;
+    traceLabel.className   = `trace-label ${data.mode || currentMode}`;
+
+    // Info extra en la cabecera según modo
+    if (data.mode === 'v2' && data.plan.iteraciones != null) {
+      traceWeights.textContent = `${data.plan.iteraciones} iteración(es) evaluador`;
+    } else {
+      const pos = (data.plan.lyric_positive || []).length;
+      const neg = (data.plan.lyric_negative || []).length;
+      traceWeights.textContent = pos ? `${pos} vector(es) lír. · ${neg} neg.` : '';
+    }
   }
 
-  function renderResults(results) {
+  function renderResults(results, mode) {
     resultsList.innerHTML = '';
 
     if (!results || results.length === 0) {
@@ -494,12 +513,18 @@
 
     results.forEach((r, i) => {
       const card = document.createElement('div');
-      card.className = 'result-card';
+      card.className = `result-card ${mode}-card`;
       card.style.animationDelay = `${i * 60}ms`;
 
-      const pct   = r.score_pct ?? (r.score * 100).toFixed(1);
+      const pct   = r.score_pct ?? 0;
       const width = Math.min(100, pct);
-      const tags  = [r.tag, r.year].filter(Boolean);
+      const tags  = [r.tag, r.year].filter(t => t && t !== '—' && t !== 'nan');
+
+      // Detalle extra según modo
+      let extraTag = '';
+      if (mode === 'v1' && r.cos_score != null) {
+        extraTag = `<span class="tag">cos ${r.cos_score}</span>`;
+      }
 
       card.innerHTML = `
         <div class="result-rank">${String(i + 1).padStart(2, '0')}</div>
@@ -507,12 +532,14 @@
           <div class="result-title">${esc(r.title)}</div>
           <div class="result-artist">${esc(r.artist)}</div>
           <div class="result-tags">
+            <span class="tag mode-${mode}">${mode.toUpperCase()}</span>
             ${tags.map(t => `<span class="tag genre">${esc(t)}</span>`).join('')}
+            ${extraTag}
           </div>
         </div>
         <div class="result-score">
           <div class="score-bar-wrap">
-            <div class="score-bar" style="width:${width}%"></div>
+            <div class="score-bar ${mode === 'v2' ? 'v2' : ''}" style="width:${width}%"></div>
           </div>
           <div class="score-num">${pct}%</div>
         </div>

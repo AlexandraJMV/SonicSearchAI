@@ -1,5 +1,6 @@
 .dist
 SonicSearch/
+SonicSearch_test/
 
 __pycache__/clap_search.cpython-314.pyc
 __pycache__/judge.cpython-314.pyc
