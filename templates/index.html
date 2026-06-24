@@ -1,30 +1,45 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SonicSearch AI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap"
+    rel="stylesheet" />
 
   <style>
     /* ── TOKENS ───────────────────────────────────────────────────────────── */
     :root {
-      --bg:        #0a0a0a;
-      --surface:   #111111;
-      --border:    #1f1f1f;
-      --accent:    #c8f057;   /* lima ácido */
-      --accent2:   #57c8f0;   /* cian para V2 */
-      --text:      #e8e8e8;
-      --muted:     #555;
-      --mono:      'Space Mono', monospace;
-      --sans:      'Syne', sans-serif;
-      --radius:    4px;
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --border: #1f1f1f;
+      --accent: #c8f057;
+      /* lima ácido */
+      --accent2: #57c8f0;
+      /* cian para V2 */
+      --text: #e8e8e8;
+      --muted: #555;
+      --mono: 'Space Mono', monospace;
+      --sans: 'Syne', sans-serif;
+      --radius: 4px;
       --transition: 180ms ease;
     }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { font-size: 15px; }
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 15px;
+    }
+
     body {
       background: var(--bg);
       color: var(--text);
@@ -42,13 +57,31 @@
       align-items: baseline;
       gap: 1rem;
     }
-    .logo      { font-family: var(--sans); font-weight: 800; font-size: 1.35rem;
-                 letter-spacing: -0.02em; color: var(--accent); }
-    .logo-sub  { font-family: var(--mono); font-size: 0.7rem; color: var(--muted);
-                 letter-spacing: 0.1em; text-transform: uppercase; }
+
+    .logo {
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+    }
+
+    .logo-sub {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
 
     /* ── MAIN ─────────────────────────────────────────────────────────────── */
-    main { flex: 1; padding: 3rem 2.5rem; max-width: 860px; width: 100%; margin: 0 auto; }
+    main {
+      flex: 1;
+      padding: 3rem 2.5rem;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+    }
 
     /* ── MODE SELECTOR ────────────────────────────────────────────────────── */
     .mode-selector {
@@ -60,6 +93,7 @@
       overflow: hidden;
       width: fit-content;
     }
+
     .mode-btn {
       font-family: var(--mono);
       font-size: 0.7rem;
@@ -77,10 +111,25 @@
       align-items: center;
       gap: 0.4rem;
     }
-    .mode-btn:last-child { border-right: none; }
-    .mode-btn:hover      { color: var(--text); background: #161616; }
-    .mode-btn.active[data-mode="v1"] { background: var(--accent); color: #0a0a0a; }
-    .mode-btn.active[data-mode="v2"] { background: var(--accent2); color: #0a0a0a; }
+
+    .mode-btn:last-child {
+      border-right: none;
+    }
+
+    .mode-btn:hover {
+      color: var(--text);
+      background: #161616;
+    }
+
+    .mode-btn.active[data-mode="v1"] {
+      background: var(--accent);
+      color: #0a0a0a;
+    }
+
+    .mode-btn.active[data-mode="v2"] {
+      background: var(--accent2);
+      color: #0a0a0a;
+    }
 
     .mode-badge {
       display: inline-block;
@@ -91,8 +140,18 @@
       letter-spacing: 0.05em;
       vertical-align: middle;
     }
-    .mode-badge.v1 { background: rgba(200,240,87,.15); color: var(--accent); border: 1px solid rgba(200,240,87,.3); }
-    .mode-badge.v2 { background: rgba(87,200,240,.15); color: var(--accent2); border: 1px solid rgba(87,200,240,.3); }
+
+    .mode-badge.v1 {
+      background: rgba(200, 240, 87, .15);
+      color: var(--accent);
+      border: 1px solid rgba(200, 240, 87, .3);
+    }
+
+    .mode-badge.v2 {
+      background: rgba(87, 200, 240, .15);
+      color: var(--accent2);
+      border: 1px solid rgba(87, 200, 240, .3);
+    }
 
     /* descripción del modo activo */
     .mode-desc {
@@ -114,7 +173,10 @@
       overflow: hidden;
       transition: border-color var(--transition);
     }
-    .search-wrapper:focus-within { border-color: var(--accent); }
+
+    .search-wrapper:focus-within {
+      border-color: var(--accent);
+    }
 
     #query-input {
       flex: 1;
@@ -128,7 +190,10 @@
       padding: 0.9rem 1.1rem;
       caret-color: var(--accent);
     }
-    #query-input::placeholder { color: var(--muted); }
+
+    #query-input::placeholder {
+      color: var(--muted);
+    }
 
     #search-btn {
       background: var(--accent);
@@ -144,9 +209,19 @@
       transition: opacity var(--transition), background var(--transition);
       white-space: nowrap;
     }
-    #search-btn:hover    { opacity: 0.85; }
-    #search-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    #search-btn.v2-mode  { background: var(--accent2); }
+
+    #search-btn:hover {
+      opacity: 0.85;
+    }
+
+    #search-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    #search-btn.v2-mode {
+      background: var(--accent2);
+    }
 
     /* ── STATUS BAR ───────────────────────────────────────────────────────── */
     #status-bar {
@@ -157,9 +232,18 @@
       min-height: 1.1em;
       letter-spacing: 0.04em;
     }
-    #status-bar.running { color: var(--accent); }
-    #status-bar.running.v2 { color: var(--accent2); }
-    #status-bar.error   { color: #ff5f5f; }
+
+    #status-bar.running {
+      color: var(--accent);
+    }
+
+    #status-bar.running.v2 {
+      color: var(--accent2);
+    }
+
+    #status-bar.error {
+      color: #ff5f5f;
+    }
 
     /* ── PLAN TRACE (acordeón) ────────────────────────────────────────────── */
     #plan-trace {
@@ -169,6 +253,7 @@
       overflow: hidden;
       display: none;
     }
+
     .trace-header {
       display: flex;
       align-items: center;
@@ -179,18 +264,134 @@
       user-select: none;
       border-bottom: 1px solid var(--border);
     }
-    .trace-header:hover { background: #161616; }
-    .trace-label   { font-family: var(--mono); font-size: 0.68rem;
-                     text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); }
-    .trace-label.v2 { color: var(--accent2); }
-    .trace-weights { font-family: var(--mono); font-size: 0.68rem; color: var(--muted); margin-left: auto; }
-    .trace-chevron { font-size: 0.6rem; color: var(--muted); transition: transform var(--transition); }
-    .trace-chevron.open { transform: rotate(180deg); }
 
-    #plan-body            { display: none; padding: 1rem; background: #0d0d0d; }
-    #plan-body.open       { display: block; }
-    #plan-json            { font-family: var(--mono); font-size: 0.7rem; color: #888;
-                            white-space: pre-wrap; word-break: break-all; line-height: 1.7; }
+    .trace-header:hover {
+      background: #161616;
+    }
+
+    .trace-label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+    }
+
+    .trace-label.v2 {
+      color: var(--accent2);
+    }
+
+    .trace-weights {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    .trace-chevron {
+      font-size: 0.6rem;
+      color: var(--muted);
+      transition: transform var(--transition);
+    }
+
+    .trace-chevron.open {
+      transform: rotate(180deg);
+    }
+
+    #plan-body {
+      display: none;
+      padding: 1rem;
+      background: #0d0d0d;
+    }
+
+    #plan-body.open {
+      display: block;
+    }
+
+    #plan-json {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: #888;
+      white-space: pre-wrap;
+      word-break: break-all;
+      line-height: 1.7;
+    }
+
+    /* ── VEREDICTO PRESENTADOR (V2) ───────────────────────────────────────── */
+    #presenter-card {
+      margin: 1.25rem 0 0.5rem;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent2);
+      border-radius: var(--radius);
+      background: #0d0d0d;
+      padding: 1.1rem 1.25rem;
+    }
+
+    #presenter-card.warning {
+      border-left-color: #f0c857;
+    }
+
+    .presenter-head {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+      color: var(--accent2);
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    #presenter-card.warning .presenter-head {
+      color: #f0c857;
+    }
+
+    .presenter-title {
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    .presenter-artist {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .presenter-meta {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: #888;
+      margin-top: 0.4rem;
+    }
+
+    .presenter-verdict {
+      font-size: 0.82rem;
+      color: #aaa;
+      line-height: 1.5;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .presenter-alts {
+      margin-top: 0.75rem;
+    }
+
+    .presenter-alts-label {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .presenter-alt {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: #999;
+      padding: 0.1rem 0;
+    }
+
 
     /* ── RESULTADOS ───────────────────────────────────────────────────────── */
     #results-label {
@@ -202,7 +403,12 @@
       margin-bottom: 1rem;
       display: none;
     }
-    #results-list { display: flex; flex-direction: column; gap: 1px; }
+
+    #results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
 
     .result-card {
       background: var(--surface);
@@ -217,31 +423,112 @@
       transform: translateY(8px);
       animation: fadeUp 250ms ease forwards;
     }
+
     /* borde izquierdo de color según modo */
-    .result-card.v1-card { border-left: 2px solid var(--accent); }
-    .result-card.v2-card { border-left: 2px solid var(--accent2); }
+    .result-card.v1-card {
+      border-left: 2px solid var(--accent);
+    }
 
-    @keyframes fadeUp { to { opacity: 1; transform: none; } }
+    .result-card.v2-card {
+      border-left: 2px solid var(--accent2);
+    }
 
-    .result-rank    { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); text-align: right; }
-    .result-meta    { min-width: 0; }
-    .result-title   { font-weight: 700; font-size: 0.95rem; white-space: nowrap;
-                      overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.25rem; }
-    .result-artist  { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
-    .result-tags    { display: flex; gap: 0.4rem; margin-top: 0.35rem; flex-wrap: wrap; }
-    .tag            { font-family: var(--mono); font-size: 0.6rem; letter-spacing: 0.06em;
-                      text-transform: uppercase; padding: 0.15rem 0.45rem;
-                      border: 1px solid var(--border); border-radius: 2px; color: var(--muted); }
-    .tag.genre      { border-color: #2a2a2a; color: #777; }
+    @keyframes fadeUp {
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    .result-rank {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .result-meta {
+      min-width: 0;
+    }
+
+    .result-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 0.25rem;
+    }
+
+    .result-artist {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .result-tags {
+      display: flex;
+      gap: 0.4rem;
+      margin-top: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.15rem 0.45rem;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--muted);
+    }
+
+    .tag.genre {
+      border-color: #2a2a2a;
+      color: #777;
+    }
+
     /* etiqueta "V1 / V2" en la tarjeta */
-    .tag.mode-v1    { border-color: rgba(200,240,87,.3); color: var(--accent); }
-    .tag.mode-v2    { border-color: rgba(87,200,240,.3); color: var(--accent2); }
+    .tag.mode-v1 {
+      border-color: rgba(200, 240, 87, .3);
+      color: var(--accent);
+    }
 
-    .result-score   { text-align: right; }
-    .score-bar-wrap { width: 60px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 0.3rem; }
-    .score-bar      { height: 100%; background: var(--accent); border-radius: 2px; transition: width 400ms ease; }
-    .score-bar.v2   { background: var(--accent2); }
-    .score-num      { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); }
+    .tag.mode-v2 {
+      border-color: rgba(87, 200, 240, .3);
+      color: var(--accent2);
+    }
+
+    .result-score {
+      text-align: right;
+    }
+
+    .score-bar-wrap {
+      width: 60px;
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 0.3rem;
+    }
+
+    .score-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width 400ms ease;
+    }
+
+    .score-bar.v2 {
+      background: var(--accent2);
+    }
+
+    .score-num {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+    }
 
     /* ── SKELETON / EMPTY ─────────────────────────────────────────────────── */
     .skeleton {
@@ -252,8 +539,24 @@
       border-radius: var(--radius);
       border: 1px solid var(--border);
     }
-    @keyframes shimmer { 0%{ background-position:200% 0 } 100%{ background-position:-200% 0 } }
-    .empty-state { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); padding: 2rem 0; text-align: center; }
+
+    @keyframes shimmer {
+      0% {
+        background-position: 200% 0
+      }
+
+      100% {
+        background-position: -200% 0
+      }
+    }
+
+    .empty-state {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 2rem 0;
+      text-align: center;
+    }
 
     /* ── FOOTER ───────────────────────────────────────────────────────────── */
     footer {
@@ -263,270 +566,332 @@
       justify-content: space-between;
       align-items: center;
     }
-    .footer-mono { font-family: var(--mono); font-size: 0.65rem; color: var(--muted); letter-spacing: 0.06em; }
-    #health-dot  { display: inline-block; width: 6px; height: 6px; border-radius: 50%;
-                   background: var(--muted); margin-right: 0.4rem; vertical-align: middle; }
-    #health-dot.ok  { background: var(--accent); }
-    #health-dot.err { background: #ff5f5f; }
+
+    .footer-mono {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    #health-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      margin-right: 0.4rem;
+      vertical-align: middle;
+    }
+
+    #health-dot.ok {
+      background: var(--accent);
+    }
+
+    #health-dot.err {
+      background: #ff5f5f;
+    }
   </style>
 </head>
+
 <body>
 
-<!-- ── HEADER ──────────────────────────────────────────────────────────────── -->
-<header>
-  <span class="logo">SonicSearch</span>
-  <span class="logo-sub">Multimodal · v0.2</span>
-</header>
+  <!-- ── HEADER ──────────────────────────────────────────────────────────────── -->
+  <header>
+    <span class="logo">SonicSearch</span>
+    <span class="logo-sub">Multimodal · v0.2</span>
+  </header>
 
-<!-- ── MAIN ────────────────────────────────────────────────────────────────── -->
-<main>
+  <!-- ── MAIN ────────────────────────────────────────────────────────────────── -->
+  <main>
 
-  <!-- Mode selector -->
-  <div class="mode-selector">
-    <button class="mode-btn active" data-mode="v1">
-      V1 <span class="mode-badge v1">Pipeline</span>
-    </button>
-    <button class="mode-btn" data-mode="v2">
-      V2 <span class="mode-badge v2">Multi-agente</span>
-    </button>
-  </div>
-
-  <!-- Mode description -->
-  <div class="mode-desc" id="mode-desc">
-    Router LLM → Multi-Query FAISS → RRF · Rápido y directo
-  </div>
-
-  <!-- Search box -->
-  <div class="search-wrapper">
-    <input
-      id="query-input"
-      type="text"
-      placeholder="Describe una canción: mood, ritmo, instrumentos, temática..."
-      autocomplete="off"
-      spellcheck="false"
-    />
-    <button id="search-btn">Buscar</button>
-  </div>
-
-  <!-- Status bar -->
-  <div id="status-bar"></div>
-
-  <!-- Plan trace (acordeón) -->
-  <div id="plan-trace">
-    <div class="trace-header" id="trace-toggle">
-      <span class="trace-label" id="trace-label">▸ Traza del planificador</span>
-      <span class="trace-weights" id="trace-weights"></span>
-      <span class="trace-chevron" id="trace-chevron">▼</span>
+    <!-- Mode selector -->
+    <div class="mode-selector">
+      <button class="mode-btn active" data-mode="v1">
+        V1 <span class="mode-badge v1">Pipeline</span>
+      </button>
+      <button class="mode-btn" data-mode="v2">
+        V2 <span class="mode-badge v2">Multi-agente</span>
+      </button>
     </div>
-    <div id="plan-body">
-      <pre id="plan-json"></pre>
+
+    <!-- Mode description -->
+    <div class="mode-desc" id="mode-desc">
+      Router LLM → Multi-Query FAISS → RRF · Rápido y directo
     </div>
-  </div>
 
-  <!-- Results label -->
-  <div id="results-label">Resultados</div>
+    <!-- Search box -->
+    <div class="search-wrapper">
+      <input id="query-input" type="text" placeholder="Describe una canción: mood, ritmo, instrumentos, temática..."
+        autocomplete="off" spellcheck="false" />
+      <button id="search-btn">Buscar</button>
+    </div>
 
-  <!-- Results -->
-  <div id="results-list"></div>
+    <!-- Status bar -->
+    <div id="status-bar"></div>
 
-</main>
+    <!-- Plan trace (acordeón) -->
+    <div id="plan-trace">
+      <div class="trace-header" id="trace-toggle">
+        <span class="trace-label" id="trace-label">▸ Traza del planificador</span>
+        <span class="trace-weights" id="trace-weights"></span>
+        <span class="trace-chevron" id="trace-chevron">▼</span>
+      </div>
+      <div id="plan-body">
+        <pre id="plan-json"></pre>
+      </div>
+    </div>
 
-<!-- ── FOOTER ──────────────────────────────────────────────────────────────── -->
-<footer>
-  <span class="footer-mono">
-    <span id="health-dot"></span>
-    <span id="health-text">comprobando motor...</span>
-  </span>
-  <span class="footer-mono" id="footer-mode">V1 · Multi-Query RRF</span>
-</footer>
+    <!-- Veredicto del Presentador (solo V2) -->
+    <div id="presenter-card" style="display:none;"></div>
 
-<!-- ── SCRIPT ──────────────────────────────────────────────────────────────── -->
-<script>
-  // ── Estado de UI ──────────────────────────────────────────────────────────
-  let currentMode = 'v1';
+    <!-- Results label -->
+    <div id="results-label">Resultados</div>
 
-  const MODE_CONFIG = {
-    v1: {
-      desc:       'Router LLM → Multi-Query FAISS → RRF · Rápido y directo',
-      traceLabel: '▸ Traza V1 · Router + vectores',
-      footerText: 'V1 · Multi-Query RRF',
-      runningMsg: '● buscando con V1…',
-    },
-    v2: {
-      desc:       'LangGraph multiagente: Planificador → Ejecutor → Evaluador → Refinadores',
-      traceLabel: '▸ Traza V2 · LangGraph multiagente',
-      footerText: 'V2 · Multi-agente LangGraph',
-      runningMsg: '● buscando con V2 (puede tardar más)…',
-    },
-  };
+    <!-- Results  -->
 
-  // ── Elementos ────────────────────────────────────────────────────────────
-  const input        = document.getElementById('query-input');
-  const btn          = document.getElementById('search-btn');
-  const statusBar    = document.getElementById('status-bar');
-  const planTrace    = document.getElementById('plan-trace');
-  const planBody     = document.getElementById('plan-body');
-  const planJson     = document.getElementById('plan-json');
-  const traceWeights = document.getElementById('trace-weights');
-  const traceChevron = document.getElementById('trace-chevron');
-  const traceLabel   = document.getElementById('trace-label');
-  const resultsList  = document.getElementById('results-list');
-  const resultsLabel = document.getElementById('results-label');
-  const modeDesc     = document.getElementById('mode-desc');
-  const footerMode   = document.getElementById('footer-mode');
+    <div id="results-list"></div>
 
-  // ── Health check al cargar ───────────────────────────────────────────────
-  (async () => {
-    const dot  = document.getElementById('health-dot');
-    const text = document.getElementById('health-text');
-    try {
-      const r = await fetch('/health');
-      const d = await r.json();
-      if (d.ready) {
-        dot.className    = 'ok';
-        text.textContent = `Motor listo · ${d.songs} canciones · ${d.lyrics_vectors} vec. lírica · ${d.audio_vectors} vec. audio`;
-      } else {
-        dot.className    = 'err';
-        text.textContent = `Motor no listo: ${d.error || 'error desconocido'}`;
+  </main>
+
+  <!-- ── FOOTER ──────────────────────────────────────────────────────────────── -->
+  <footer>
+    <span class="footer-mono">
+      <span id="health-dot"></span>
+      <span id="health-text">comprobando motor...</span>
+    </span>
+    <span class="footer-mono" id="footer-mode">V1 · Multi-Query RRF</span>
+  </footer>
+
+  <!-- ── SCRIPT ──────────────────────────────────────────────────────────────── -->
+  <script>
+    // ── Estado de UI ──────────────────────────────────────────────────────────
+    let currentMode = 'v1';
+
+    const MODE_CONFIG = {
+      v1: {
+        desc: 'Router LLM → Multi-Query FAISS → RRF · Rápido y directo',
+        traceLabel: '▸ Traza V1 · Router + vectores',
+        footerText: 'V1 · Multi-Query RRF',
+        runningMsg: '● buscando con V1…',
+      },
+      v2: {
+        desc: 'LangGraph multiagente: Planificador → Ejecutor → Evaluador → Refinadores',
+        traceLabel: '▸ Traza V2 · LangGraph multiagente',
+        footerText: 'V2 · Multi-agente LangGraph',
+        runningMsg: '● buscando con V2 (puede tardar más)…',
+      },
+    };
+
+    // ── Elementos ────────────────────────────────────────────────────────────
+    const input = document.getElementById('query-input');
+    const btn = document.getElementById('search-btn');
+    const statusBar = document.getElementById('status-bar');
+    const planTrace = document.getElementById('plan-trace');
+    const planBody = document.getElementById('plan-body');
+    const planJson = document.getElementById('plan-json');
+    const traceWeights = document.getElementById('trace-weights');
+    const traceChevron = document.getElementById('trace-chevron');
+    const traceLabel = document.getElementById('trace-label');
+    const resultsList = document.getElementById('results-list');
+    const resultsLabel = document.getElementById('results-label');
+    const presenterCard = document.getElementById('presenter-card');
+    const modeDesc = document.getElementById('mode-desc');
+    const footerMode = document.getElementById('footer-mode');
+
+    // ── Health check al cargar ───────────────────────────────────────────────
+    (async () => {
+      const dot = document.getElementById('health-dot');
+      const text = document.getElementById('health-text');
+      try {
+        const r = await fetch('/health');
+        const d = await r.json();
+        if (d.ready) {
+          dot.className = 'ok';
+          text.textContent = `Motor listo · ${d.songs} canciones · ${d.lyrics_vectors} vec. lírica · ${d.audio_vectors} vec. audio`;
+        } else {
+          dot.className = 'err';
+          text.textContent = `Motor no listo: ${d.error || 'error desconocido'}`;
+        }
+      } catch {
+        dot.className = 'err';
+        text.textContent = 'No se pudo conectar con el servidor';
       }
-    } catch {
-      dot.className    = 'err';
-      text.textContent = 'No se pudo conectar con el servidor';
-    }
-  })();
+    })();
 
-  // ── Cambio de modo ────────────────────────────────────────────────────────
-  document.querySelectorAll('.mode-btn').forEach(btnEl => {
-    btnEl.addEventListener('click', () => {
-      const mode = btnEl.dataset.mode;
-      if (mode === currentMode) return;
-      currentMode = mode;
+    // ── Cambio de modo ────────────────────────────────────────────────────────
+    document.querySelectorAll('.mode-btn').forEach(btnEl => {
+      btnEl.addEventListener('click', () => {
+        const mode = btnEl.dataset.mode;
+        if (mode === currentMode) return;
+        currentMode = mode;
 
-      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-      btnEl.classList.add('active');
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
 
-      const cfg = MODE_CONFIG[mode];
-      modeDesc.textContent   = cfg.desc;
-      footerMode.textContent = cfg.footerText;
+        const cfg = MODE_CONFIG[mode];
+        modeDesc.textContent = cfg.desc;
+        footerMode.textContent = cfg.footerText;
 
-      // Actualizar color del botón de búsqueda
-      btn.classList.toggle('v2-mode', mode === 'v2');
+        // Actualizar color del botón de búsqueda
+        btn.classList.toggle('v2-mode', mode === 'v2');
 
-      // Limpiar estado previo
-      planTrace.style.display   = 'none';
-      resultsLabel.style.display = 'none';
-      resultsList.innerHTML      = '';
-      setStatus('', '');
-    });
-  });
-
-  // ── Toggle traza ─────────────────────────────────────────────────────────
-  document.getElementById('trace-toggle').addEventListener('click', () => {
-    const open = planBody.classList.toggle('open');
-    traceChevron.classList.toggle('open', open);
-  });
-
-  // ── Búsqueda ─────────────────────────────────────────────────────────────
-  async function doSearch() {
-    const query = input.value.trim();
-    if (!query) return;
-
-    btn.disabled = true;
-    const cfg    = MODE_CONFIG[currentMode];
-    setStatus('running' + (currentMode === 'v2' ? ' v2' : ''), cfg.runningMsg);
-    showSkeletons();
-    planTrace.style.display    = 'none';
-    resultsLabel.style.display = 'none';
-
-    try {
-      const res  = await fetch('/search', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ query, mode: currentMode }),
-      });
-      const data = await res.json();
-
-      if (data.error) {
-        setStatus('error', `✕ ${data.error}`);
+        // Limpiar estado previo
+        planTrace.style.display = 'none';
+        resultsLabel.style.display = 'none';
+        presenterCard.style.display = 'none';
         resultsList.innerHTML = '';
+        setStatus('', '');
+      });
+    });
+
+    // ── Toggle traza ─────────────────────────────────────────────────────────
+    document.getElementById('trace-toggle').addEventListener('click', () => {
+      const open = planBody.classList.toggle('open');
+      traceChevron.classList.toggle('open', open);
+    });
+
+    // ── Búsqueda ─────────────────────────────────────────────────────────────
+    async function doSearch() {
+      const query = input.value.trim();
+      if (!query) return;
+
+      btn.disabled = true;
+      const cfg = MODE_CONFIG[currentMode];
+      setStatus('running' + (currentMode === 'v2' ? ' v2' : ''), cfg.runningMsg);
+      showSkeletons();
+      planTrace.style.display = 'none';
+      resultsLabel.style.display = 'none';
+
+      try {
+        const res = await fetch('/search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query, mode: currentMode }),
+        });
+        const data = await res.json();
+
+        if (data.error) {
+          setStatus('error', `✕ ${data.error}`);
+          resultsList.innerHTML = '';
+          return;
+        }
+
+        renderPlan(data);
+        renderPresenter(data);
+        renderResults(data.results, currentMode);
+
+        const n = data.results.length;
+        const tag = `<span class="mode-badge ${currentMode}">${currentMode.toUpperCase()}</span>`;
+        setStatus('', `${n} resultado${n !== 1 ? 's' : ''}`);
+
+      } catch (err) {
+        setStatus('error', `✕ Error de red: ${err.message}`);
+        resultsList.innerHTML = '';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    btn.addEventListener('click', doSearch);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+    // ── Helpers de UI ────────────────────────────────────────────────────────
+    function setStatus(cls, msg) {
+      statusBar.className = cls;
+      statusBar.textContent = msg;
+    }
+
+    function showSkeletons(n = 5) {
+      resultsList.innerHTML = Array.from({ length: n })
+        .map(() => `<div class="skeleton"></div>`).join('');
+    }
+
+    function renderPlan(data) {
+      if (!data.plan) return;
+      planTrace.style.display = 'block';
+      planJson.textContent = JSON.stringify(data.plan, null, 2);
+
+      const cfg = MODE_CONFIG[data.mode || currentMode];
+      traceLabel.textContent = cfg.traceLabel;
+      traceLabel.className = `trace-label ${data.mode || currentMode}`;
+
+      // Info extra en la cabecera según modo
+      if (data.mode === 'v2' && data.plan.iteraciones != null) {
+        traceWeights.textContent = `${data.plan.iteraciones} iteración(es) evaluador`;
+      } else {
+        const pos = (data.plan.lyric_positive || []).length;
+        const neg = (data.plan.lyric_negative || []).length;
+        traceWeights.textContent = pos ? `${pos} vector(es) lír. · ${neg} neg.` : '';
+      }
+    }
+
+    function renderPresenter(data) {
+      // Solo V2 produce mensaje de Presentador.
+      const texto = data.presentador;
+      if (!texto) { presenterCard.style.display = 'none'; return; }
+
+      const esSuficiente = texto.includes('✅');
+      presenterCard.className = esSuficiente ? '' : 'warning';
+
+      // Parseamos el texto formateado del Presentador a campos.
+      const lineas = texto.split('\n').map(l => l.trim());
+      const head = esSuficiente ? 'Recomendación' : 'Mejor coincidencia';
+      let title = '', artist = '', meta = '', verdict = '';
+      const alts = [];
+
+      let enAlts = false;
+      for (const l of lineas) {
+        if (l.startsWith('🎵')) title = l.replace('🎵', '').trim();
+        else if (l.startsWith('🎤')) artist = l.replace('🎤', '').trim();
+        else if (l.startsWith('🎸')) meta = l.replace('🎸', '').replace('📅', '·').trim();
+        else if (l.startsWith('Veredicto:')) verdict = l.replace('Veredicto:', '').trim();
+        else if (l.startsWith('🎧')) enAlts = true;
+        else if (enAlts && /^\d+\./.test(l)) alts.push(l.replace(/^\d+\.\s*/, ''));
+      }
+
+      let html = `<div class="presenter-head">${head}</div>`;
+      if (title) html += `<div class="presenter-title">${title}</div>`;
+      if (artist) html += `<div class="presenter-artist">${artist}</div>`;
+      if (meta) html += `<div class="presenter-meta">${meta}</div>`;
+      if (verdict) html += `<div class="presenter-verdict">${verdict}</div>`;
+      if (alts.length) {
+        html += `<div class="presenter-alts"><div class="presenter-alts-label">También podrían gustarte</div>`;
+        alts.forEach(a => { html += `<div class="presenter-alt">${a}</div>`; });
+        html += `</div>`;
+      }
+
+      presenterCard.innerHTML = html;
+      presenterCard.style.display = 'block';
+    }
+
+    function renderResults(results, mode) {
+      resultsList.innerHTML = '';
+
+      if (!results || results.length === 0) {
+        resultsList.innerHTML = '<div class="empty-state">Sin resultados para esta búsqueda.</div>';
+        resultsLabel.style.display = 'none';
         return;
       }
 
-      renderPlan(data);
-      renderResults(data.results, currentMode);
+      resultsLabel.style.display = 'block';
 
-      const n   = data.results.length;
-      const tag = `<span class="mode-badge ${currentMode}">${currentMode.toUpperCase()}</span>`;
-      setStatus('', `${n} resultado${n !== 1 ? 's' : ''}`);
+      results.forEach((r, i) => {
+        const card = document.createElement('div');
+        card.className = `result-card ${mode}-card`;
+        card.style.animationDelay = `${i * 60}ms`;
 
-    } catch (err) {
-      setStatus('error', `✕ Error de red: ${err.message}`);
-      resultsList.innerHTML = '';
-    } finally {
-      btn.disabled = false;
-    }
-  }
+        const pct = r.score_pct ?? 0;
+        const width = Math.min(100, pct);
+        const tags = [r.tag, r.year].filter(t => t && t !== '—' && t !== 'nan');
 
-  btn.addEventListener('click', doSearch);
-  input.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+        // Detalle extra según modo
+        let extraTag = '';
+        if (mode === 'v1' && r.cos_score != null) {
+          extraTag = `<span class="tag">cos ${r.cos_score}</span>`;
+        }
 
-  // ── Helpers de UI ────────────────────────────────────────────────────────
-  function setStatus(cls, msg) {
-    statusBar.className   = cls;
-    statusBar.textContent = msg;
-  }
-
-  function showSkeletons(n = 5) {
-    resultsList.innerHTML = Array.from({ length: n })
-      .map(() => `<div class="skeleton"></div>`).join('');
-  }
-
-  function renderPlan(data) {
-    if (!data.plan) return;
-    planTrace.style.display = 'block';
-    planJson.textContent    = JSON.stringify(data.plan, null, 2);
-
-    const cfg = MODE_CONFIG[data.mode || currentMode];
-    traceLabel.textContent = cfg.traceLabel;
-    traceLabel.className   = `trace-label ${data.mode || currentMode}`;
-
-    // Info extra en la cabecera según modo
-    if (data.mode === 'v2' && data.plan.iteraciones != null) {
-      traceWeights.textContent = `${data.plan.iteraciones} iteración(es) evaluador`;
-    } else {
-      const pos = (data.plan.lyric_positive || []).length;
-      const neg = (data.plan.lyric_negative || []).length;
-      traceWeights.textContent = pos ? `${pos} vector(es) lír. · ${neg} neg.` : '';
-    }
-  }
-
-  function renderResults(results, mode) {
-    resultsList.innerHTML = '';
-
-    if (!results || results.length === 0) {
-      resultsList.innerHTML = '<div class="empty-state">Sin resultados para esta búsqueda.</div>';
-      resultsLabel.style.display = 'none';
-      return;
-    }
-
-    resultsLabel.style.display = 'block';
-
-    results.forEach((r, i) => {
-      const card = document.createElement('div');
-      card.className = `result-card ${mode}-card`;
-      card.style.animationDelay = `${i * 60}ms`;
-
-      const pct   = r.score_pct ?? 0;
-      const width = Math.min(100, pct);
-      const tags  = [r.tag, r.year].filter(t => t && t !== '—' && t !== 'nan');
-
-      // Detalle extra según modo
-      let extraTag = '';
-      if (mode === 'v1' && r.cos_score != null) {
-        extraTag = `<span class="tag">cos ${r.cos_score}</span>`;
-      }
-
-      card.innerHTML = `
+        card.innerHTML = `
         <div class="result-rank">${String(i + 1).padStart(2, '0')}</div>
         <div class="result-meta">
           <div class="result-title">${esc(r.title)}</div>
@@ -537,25 +902,20 @@
             ${extraTag}
           </div>
         </div>
-        <div class="result-score">
-          <div class="score-bar-wrap">
-            <div class="score-bar ${mode === 'v2' ? 'v2' : ''}" style="width:${width}%"></div>
-          </div>
-          <div class="score-num">${pct}%</div>
-        </div>
       `;
 
-      resultsList.appendChild(card);
-    });
-  }
+        resultsList.appendChild(card);
+      });
+    }
 
-  function esc(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-  }
-</script>
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+  </script>
 
 </body>
+
 </html>

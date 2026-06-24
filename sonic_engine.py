@@ -771,7 +771,6 @@ def busqueda_metadatos(
     genero: Optional[str] = None,
     anio_min: Optional[int] = None,
     anio_max: Optional[int] = None,
-    top_k: int = 5000,
 ) -> List[Dict[str, Any]]:
     """
     Filtra canciones por restricciones exactas: artista, género o rango de años.
@@ -1149,13 +1148,22 @@ def ejecutar_v2(query: str, top_k: int = 5) -> dict:
             "veredicto_final": veredictos[-1] if veredictos else None,
         }
 
+        # Mensaje formateado del nodo Presentador (último AIMessage del estado).
+        presentador_msg = None
+        for msg in reversed(estado_final.get("messages", [])):
+            if isinstance(msg, AIMessage) and getattr(msg, "content", "").strip():
+                presentador_msg = msg.content
+                break
+
         results = _normalize_v2(candidatos[:top_k])
         return {
-            "query":   query,
-            "mode":    "v2",
-            "plan":    plan_meta,
-            "results": results,
+            "query":        query,
+            "mode":         "v2",
+            "plan":         plan_meta,
+            "presentador":  presentador_msg,
+            "results":      results,
         }
+
     except Exception as e:
         traceback.print_exc()
         return {"error": str(e)}
